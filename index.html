@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Mi Lista" />
+<meta name="theme-color" content="#059669" />
+<title>Mi Lista</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Rubik:wght@500;600;700&display=swap');
+
+  :root {
+    --color-primary: #059669;
+    --color-on-primary: #FFFFFF;
+    --color-secondary: #10B981;
+    --color-accent: #D97706;
+    --color-background: #ECFDF5;
+    --color-foreground: #0F172A;
+    --color-muted: #F0F8F6;
+    --color-border: #E1F2ED;
+    --color-destructive: #DC2626;
+    --color-ring: #059669;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px;
+    --space-4: 16px; --space-5: 20px; --space-6: 24px;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    font-family: 'Nunito Sans', -apple-system, sans-serif;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .wrap { max-width: 640px; margin: 0 auto; padding: var(--space-5) var(--space-4); }
+
+  /* ===== Header: bloque de color plano ===== */
+  .app-header {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-4)) var(--space-5);
+    padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--space-4) var(--space-6);
+  }
+  .app-header h1 {
+    font-family: 'Rubik', sans-serif;
+    font-size: 1.6rem; font-weight: 700; margin: 0 0 var(--space-1);
+    display: flex; align-items: center; gap: var(--space-2);
+  }
+  .app-header p { margin: 0; opacity: 0.85; font-size: 0.9rem; }
+
+  /* ===== Tarjeta de entrada ===== */
+  .card {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .input-row { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+  input[type="text"] {
+    flex: 1; min-height: 48px;
+    padding: 0 var(--space-3);
+    border-radius: 12px;
+    border: 2px solid var(--color-border);
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    background: var(--color-muted);
+    transition: border-color 200ms;
+  }
+  input[type="text"]:focus { border-color: var(--color-ring); background: #fff; }
+
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
+
+  .add-btn {
+    background: var(--color-accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    min-height: 48px; min-width: 48px;
+    padding: 0 var(--space-4);
+    font-weight: 700; font-size: 0.95rem;
+    font-family: 'Rubik', sans-serif;
+    display: flex; align-items: center; gap: 6px;
+    transition: transform 150ms;
+  }
+  .add-btn:active { transform: scale(0.97); }
+
+  /* ===== Chips de prioridad ===== */
+  .priority-row, .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+  .filters { margin-bottom: var(--space-4); }
+  .filters .label { font-size: 0.8rem; font-weight: 700; color: #64748b; }
+
+  .chip {
+    font-size: 0.8rem; font-weight: 700;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    border-radius: 999px;
+    border: 2px solid var(--color-border);
+    background: #fff; color: #64748b;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 150ms, background 200ms, color 200ms;
+  }
+  .chip:active { transform: scale(0.97); }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .chip[data-p="alta"] .dot { background: var(--color-destructive); }
+  .chip[data-p="media"] .dot { background: var(--color-accent); }
+  .chip[data-p="baja"] .dot { background: #94a3b8; }
+
+  .chip.on { border-color: transparent; color: #fff; }
+  .chip.on .dot { background: #fff; }
+  .chip.on[data-p="alta"] { background: var(--color-destructive); }
+  .chip.on[data-p="media"] { background: var(--color-accent); }
+  .chip.on[data-p="baja"] { background: #64748b; }
+  .chip.on[data-p="todas"] { background: var(--color-foreground); }
+
+  /* ===== Bloques de categoría (color blocking plano) ===== */
+  .category-block {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: var(--space-4);
+  }
+  .category-header {
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    font-family: 'Rubik', sans-serif;
+    font-weight: 600; font-size: 0.95rem;
+    color: #fff;
+  }
+  .category-header .icon-box {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: rgba(255,255,255,0.25);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .category-header .count { font-weight: 400; opacity: 0.85; font-size: 0.8rem; margin-left: auto; }
+
+  .cat-compras { background: var(--color-primary); }
+  .cat-hogar   { background: var(--color-accent); }
+  .cat-trabajo { background: #2563EB; }
+  .cat-salud   { background: #E11D48; }
+  .cat-otros   { background: #64748B; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    min-height: 56px;
+    border-bottom: 1px solid var(--color-muted);
+  }
+  li:last-child { border-bottom: none; }
+
+  .check {
+    width: 44px; height: 44px;
+    margin: -10px; padding: 10px;
+    background: none; border: none;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .check .circle {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    transition: background 200ms, border-color 200ms;
+  }
+  .check.done .circle { background: var(--color-primary); border-color: var(--color-primary); }
+  .check svg { opacity: 0; transition: opacity 150ms; }
+  .check.done svg { opacity: 1; }
+
+  .p-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .p-alta  { background: var(--color-destructive); }
+  .p-media { background: var(--color-accent); }
+  .p-baja  { background: #94a3b8; }
+
+  .item-text { flex: 1; font-size: 0.95rem; font-weight: 600; }
+  .item-text.done { text-decoration: line-through; color: #94a3b8; font-weight: 400; }
+
+  .del-btn {
+    width: 44px; height: 44px; margin: -6px;
+    background: none; border: none;
+    color: #cbd5e1;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    transition: color 200ms, transform 150ms;
+  }
+  .del-btn:hover, .del-btn:active { color: var(--color-destructive); }
+  .del-btn:active { transform: scale(0.97); }
+
+  .empty {
+    text-align: center; color: #94a3b8; font-size: 0.9rem;
+    padding: 48px var(--space-4);
+    background: #fff; border-radius: var(--radius);
+    border: 1px dashed var(--color-border);
+  }
+  .empty svg { display: block; margin: 0 auto var(--space-3); color: var(--color-border); }
+
+  .data-actions { display: flex; gap: var(--space-2); margin-top: var(--space-6); justify-content: center; }
+  .data-actions button {
+    font-size: 0.8rem; font-weight: 700;
+    min-height: 44px; padding: 0 var(--space-4);
+    border-radius: 12px;
+    border: 2px solid var(--color-border);
+    background: #fff; color: #64748b;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 150ms;
+  }
+  .data-actions button:active { transform: scale(0.97); }
+  .data-actions button.danger { color: var(--color-destructive); border-color: #FECACA; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-header">
+    <h1>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+      Mi Lista
+    </h1>
+    <p>Escribe lo que necesitas comprar o hacer — se categoriza solo</p>
+  </header>
+
+  <div class="card">
+    <div class="input-row">
+      <input type="text" id="itemInput" placeholder="Ej: comprar leche, llamar al cliente..." aria-label="Nuevo pendiente" />
+      <button class="add-btn" onclick="addItem()" aria-label="Agregar pendiente">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Agregar
+      </button>
+    </div>
+    <div class="priority-row" id="priorityRow" role="group" aria-label="Prioridad del nuevo pendiente"></div>
+  </div>
+
+  <div class="filters" id="filterRow" role="group" aria-label="Filtrar por prioridad">
+    <span class="label">Filtrar:</span>
+  </div>
+
+  <div id="listContainer"></div>
+
+  <div class="data-actions">
+    <button onclick="exportData()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exportar respaldo
+    </button>
+    <button class="danger" onclick="clearAll()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      Borrar todo
+    </button>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  compras: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>',
+  hogar: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+  trabajo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+  salud: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+  otros: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
+};
+const CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+const X_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const EMPTY_SVG = '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>';
+
+const CATEGORIES = {
+  compras: { label: "Compras", cls: "cat-compras", keywords: ["comprar","leche","pan","huevo","fruta","verdura","carne","arroz","frijol","jabon","jabón","papel","shampoo","detergente","aceite","café","cafe","azucar","azúcar","sal","agua","refresco","supermercado","tienda","mercado"] },
+  hogar: { label: "Hogar", cls: "cat-hogar", keywords: ["limpiar","lavar","ordenar","arreglar","reparar","foco","luz","plomero","casa","cocina","baño","jardin","jardín","ropa","trastes","basura"] },
+  trabajo: { label: "Trabajo", cls: "cat-trabajo", keywords: ["reunion","reunión","reporte","cliente","proyecto","entregar","correo","email","llamar","llamada","presentacion","presentación","codigo","código","deploy","revisar","junta","oficina"] },
+  salud: { label: "Salud", cls: "cat-salud", keywords: ["doctor","medico","médico","cita","medicina","pastilla","dentista","ejercicio","gym","gimnasio","vitamina","farmacia"] },
+  otros: { label: "Otros", cls: "cat-otros", keywords: [] },
+};
+const PRIORITIES = { alta: "Alta", media: "Media", baja: "Baja" };
+const STORAGE_KEY = "mi-lista-items-v1";
+
+let items = [];
+let currentPriority = "media";
+let currentFilter = "todas";
+
+function loadItems() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    items = raw ? JSON.parse(raw) : [];
+  } catch (e) { items = []; }
+}
+function saveItems() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+  catch (e) { alert("No se pudo guardar en este dispositivo."); }
+}
+function autoCategorize(text) {
+  const lower = text.toLowerCase();
+  for (const key in CATEGORIES) {
+    if (key === "otros") continue;
+    if (CATEGORIES[key].keywords.some(kw => lower.includes(kw))) return key;
+  }
+  return "otros";
+}
+function addItem() {
+  const input = document.getElementById("itemInput");
+  const text = input.value.trim();
+  if (!text) return;
+  items.unshift({ id: Date.now().toString(), text, category: autoCategorize(text), priority: currentPriority, done: false });
+  saveItems(); input.value = ""; render();
+}
+function toggleDone(id) {
+  const it = items.find(i => i.id === id);
+  if (it) it.done = !it.done;
+  saveItems(); render();
+}
+function removeItem(id) {
+  items = items.filter(i => i.id !== id);
+  saveItems(); render();
+}
+function setPriority(p) { currentPriority = p; renderPriorityChips(); }
+function setFilter(f) { currentFilter = f; renderFilterChips(); render(); }
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "mi-lista-respaldo.json"; a.click();
+  URL.revokeObjectURL(url);
+}
+function clearAll() {
+  if (confirm("¿Seguro que quieres borrar todos los pendientes? Esta acción no se puede deshacer.")) {
+    items = []; saveItems(); render();
+  }
+}
+
+function makeChip(p, label, active, onclick) {
+  const btn = document.createElement("button");
+  btn.className = "chip" + (active ? " on" : "");
+  btn.dataset.p = p;
+  btn.innerHTML = '<span class="dot"></span>' + label;
+  btn.onclick = onclick;
+  return btn;
+}
+function renderPriorityChips() {
+  const row = document.getElementById("priorityRow");
+  row.innerHTML = "";
+  for (const key in PRIORITIES) {
+    row.appendChild(makeChip(key, PRIORITIES[key], currentPriority === key, () => setPriority(key)));
+  }
+}
+function renderFilterChips() {
+  const row = document.getElementById("filterRow");
+  row.innerHTML = '<span class="label">Filtrar:</span>';
+  row.appendChild(makeChip("todas", "Todas", currentFilter === "todas", () => setFilter("todas")));
+  for (const key in PRIORITIES) {
+    row.appendChild(makeChip(key, PRIORITIES[key], currentFilter === key, () => setFilter(key)));
+  }
+}
+
+function render() {
+  const container = document.getElementById("listContainer");
+  container.innerHTML = "";
+  const filtered = items.filter(it => currentFilter === "todas" || it.priority === currentFilter);
+  const order = { alta: 0, media: 1, baja: 2 };
+
+  let anyRendered = false;
+  for (const key in CATEGORIES) {
+    const catItems = filtered.filter(it => it.category === key).sort((a,b) => order[a.priority]-order[b.priority]);
+    if (catItems.length === 0) continue;
+    anyRendered = true;
+
+    const block = document.createElement("div");
+    block.className = "category-block";
+
+    const header = document.createElement("div");
+    header.className = "category-header " + CATEGORIES[key].cls;
+    header.innerHTML = '<span class="icon-box">' + ICONS[key] + '</span>' + CATEGORIES[key].label + '<span class="count">' + catItems.length + '</span>';
+    block.appendChild(header);
+
+    const ul = document.createElement("ul");
+    catItems.forEach(it => {
+      const li = document.createElement("li");
+
+      const check = document.createElement("button");
+      check.className = "check" + (it.done ? " done" : "");
+      check.setAttribute("aria-label", it.done ? "Marcar como pendiente" : "Marcar como hecho");
+      check.innerHTML = '<span class="circle">' + CHECK_SVG + '</span>';
+      check.onclick = () => toggleDone(it.id);
+      li.appendChild(check);
+
+      const dot = document.createElement("span");
+      dot.className = "p-dot p-" + it.priority;
+      dot.title = "Prioridad " + PRIORITIES[it.priority];
+      li.appendChild(dot);
+
+      const span = document.createElement("span");
+      span.className = "item-text" + (it.done ? " done" : "");
+      span.textContent = it.text;
+      li.appendChild(span);
+
+      const del = document.createElement("button");
+      del.className = "del-btn";
+      del.setAttribute("aria-label", "Eliminar pendiente");
+      del.innerHTML = X_SVG;
+      del.onclick = () => removeItem(it.id);
+      li.appendChild(del);
+
+      ul.appendChild(li);
+    });
+    block.appendChild(ul);
+    container.appendChild(block);
+  }
+
+  if (!anyRendered) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.innerHTML = EMPTY_SVG + "No hay pendientes con este filtro.";
+    container.appendChild(empty);
+  }
+}
+
+document.getElementById("itemInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") addItem();
+});
+
+loadItems();
+renderPriorityChips();
+renderFilterChips();
+render();
+</script>
+</body>
+</html>
