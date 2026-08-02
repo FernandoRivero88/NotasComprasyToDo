@@ -12,16 +12,17 @@
   @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Rubik:wght@500;600;700&display=swap');
 
   :root {
-    --color-primary: #059669;
+    --color-primary: #1D3557;      /* azul Legión de Reconocimiento */
     --color-on-primary: #FFFFFF;
-    --color-secondary: #10B981;
-    --color-accent: #D97706;
-    --color-background: #ECFDF5;
-    --color-foreground: #0F172A;
-    --color-muted: #F0F8F6;
-    --color-border: #E1F2ED;
+    --color-secondary: #457B9D;
+    --color-accent: #E63946;       /* rojo All Might / Sharingan */
+    --color-gold: #FFD60A;         /* oro héroe */
+    --color-background: #F4F6FB;
+    --color-foreground: #14213D;
+    --color-muted: #EDF1F8;
+    --color-border: #DDE4F0;
     --color-destructive: #DC2626;
-    --color-ring: #059669;
+    --color-ring: #E63946;
     --space-1: 4px; --space-2: 8px; --space-3: 12px;
     --space-4: 16px; --space-5: 20px; --space-6: 24px;
     --radius: 14px;
@@ -39,6 +40,7 @@
     line-height: 1.5;
   }
 
+  .hero-band { background: linear-gradient(135deg, #14213D 0%, #1D3557 60%, #274690 100%); border-bottom: 3px solid var(--color-gold); }
   .wrap { max-width: 640px; margin: 0 auto; padding: var(--space-5) var(--space-4); }
 
   /* ===== Header: bloque de color plano ===== */
@@ -80,7 +82,7 @@
   button { font-family: inherit; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
 
-  .add-btn {
+  .add-btn { background: var(--color-gold) !important; color: #14213D !important; border: 2px solid var(--color-accent) !important; font-weight: 800;
     background: var(--color-accent);
     color: #fff;
     border: none;
@@ -174,9 +176,13 @@
     color: #fff;
     transition: background 200ms, border-color 200ms;
   }
-  .check.done .circle { background: var(--color-primary); border-color: var(--color-primary); }
+  .check.done .circle { background: radial-gradient(circle at center, #7A0C1E 18%, #DC143C 60%, #7A0C1E 100%); border-color: #7A0C1E; animation: sharingan-spin 600ms ease-out; }
+  @keyframes sharingan-spin { from { transform: rotate(0deg) scale(0.6); } to { transform: rotate(360deg) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .check.done .circle { animation: none; } }
   .check svg { opacity: 0; transition: opacity 150ms; }
   .check.done svg { opacity: 1; }
+  .check .tomoe { opacity: 0; }
+  .check.done .tomoe { opacity: 1; }
 
   .p-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
   .p-alta  { background: var(--color-destructive); }
@@ -227,7 +233,11 @@
 <div class="wrap">
   <header class="app-header">
     <h1>
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+      <svg width="34" height="34" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 3 L42 9 V24 C42 35 34 42 24 46 C14 42 6 35 6 24 V9 Z" fill="#274690" stroke="#FFD60A" stroke-width="2"/>
+        <path d="M23 14 C17 15 12 20 11 27 C15 25 18 22 20 18 C19 23 16 28 12 31 C17 31 21 27 23 21 Z" fill="#FFFFFF"/>
+        <path d="M25 14 C31 15 36 20 37 27 C33 25 30 22 28 18 C29 23 32 28 36 31 C31 31 27 27 25 21 Z" fill="#9FC6E8"/>
+      </svg>
       Mi Lista
     </h1>
     <p>Escribe lo que necesitas comprar o hacer — se categoriza solo</p>
@@ -389,7 +399,7 @@ function render() {
       const check = document.createElement("button");
       check.className = "check" + (it.done ? " done" : "");
       check.setAttribute("aria-label", it.done ? "Marcar como pendiente" : "Marcar como hecho");
-      check.innerHTML = '<span class="circle">' + CHECK_SVG + '</span>';
+      check.innerHTML = '<span class="circle"><svg class="tomoe" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="1.6" fill="#14213D"/><circle cx="8" cy="3.2" r="1.7" fill="#14213D"/><circle cx="3.9" cy="10.4" r="1.7" fill="#14213D"/><circle cx="12.1" cy="10.4" r="1.7" fill="#14213D"/></svg></span>';
       check.onclick = () => toggleDone(it.id);
       li.appendChild(check);
 
@@ -419,7 +429,7 @@ function render() {
   if (!anyRendered) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.innerHTML = EMPTY_SVG + "No hay pendientes con este filtro.";
+    empty.innerHTML = EMPTY_SVG + "Nada por aquí… ¡ve más allá, Plus Ultra!";
     container.appendChild(empty);
   }
 }
