@@ -7,6 +7,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Mi Lista" />
 <meta name="theme-color" content="#059669" />
+<meta name="description" content="Lista de pendientes, compras y notas que se guarda solo en tu navegador. Sin cuentas, sin servidores." />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<!-- Nota: frame-ancestors, sandbox y report-uri no se pueden fijar vía meta tag (solo
+     con encabezado HTTP real). Ver _headers para el CSP completo en hosts que lo soporten. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'" />
 <title>Mi Lista</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Rubik:wght@500;600;700&display=swap');
@@ -30,8 +35,10 @@
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+  html { overflow-x: hidden; }
   body {
     margin: 0;
+    overflow-x: hidden;
     font-family: 'Nunito Sans', -apple-system, sans-serif;
     background: var(--color-background);
     color: var(--color-foreground);
@@ -67,7 +74,7 @@
   }
   .input-row { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
   input[type="text"] {
-    flex: 1; min-height: 48px;
+    flex: 1; min-width: 0; min-height: 48px;
     padding: 0 var(--space-3);
     border-radius: 12px;
     border: 2px solid var(--color-border);
@@ -189,11 +196,12 @@
   .p-media { background: var(--color-accent); }
   .p-baja  { background: #94a3b8; }
 
-  .item-text { flex: 1; font-size: 0.95rem; font-weight: 600; }
+  .item-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.95rem; font-weight: 600; }
   .item-text.done { text-decoration: line-through; color: #94a3b8; font-weight: 400; }
 
   .del-btn {
     width: 44px; height: 44px; margin: -6px;
+    flex-shrink: 0;
     background: none; border: none;
     color: #cbd5e1;
     display: flex; align-items: center; justify-content: center;
@@ -223,6 +231,47 @@
   }
   .data-actions button:active { transform: scale(0.97); }
   .data-actions button.danger { color: var(--color-destructive); border-color: #FECACA; }
+
+  /* ===== Pie: aviso de privacidad / términos ===== */
+  .app-footer {
+    text-align: center;
+    margin-top: var(--space-6);
+    padding: 0 var(--space-2);
+    color: #64748b;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+  .app-footer p { margin: 0 0 var(--space-2); }
+  .footer-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+  .link-btn {
+    background: none; border: none; padding: var(--space-1) var(--space-1);
+    min-height: 32px;
+    color: var(--color-secondary); font-weight: 700; font-size: 0.78rem;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+
+  .legal-dialog {
+    width: min(560px, calc(100vw - 32px));
+    max-height: min(80vh, 640px);
+    border: none; border-radius: var(--radius);
+    padding: var(--space-5) var(--space-4);
+    color: var(--color-foreground);
+    box-shadow: 0 20px 50px rgba(20,33,61,0.25);
+  }
+  .legal-dialog::backdrop { background: rgba(20,33,61,0.55); }
+  .legal-dialog h2 {
+    font-family: 'Rubik', sans-serif;
+    margin: 0 0 var(--space-3);
+    font-size: 1.15rem;
+  }
+  .legal-body { overflow-y: auto; max-height: calc(80vh - 130px); }
+  .legal-body p { font-size: 0.9rem; line-height: 1.6; margin: 0 0 var(--space-3); overflow-wrap: anywhere; }
+  .legal-dialog .dialog-close {
+    margin-top: var(--space-3);
+    border: 2px solid var(--color-border); border-radius: 12px;
+    padding: 0 var(--space-4); min-height: 44px;
+    font-weight: 700; color: var(--color-primary);
+  }
 
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
@@ -270,7 +319,39 @@
       Borrar todo
     </button>
   </div>
+
+  <footer class="app-footer">
+    <p>Todos tus datos se guardan solo en este navegador. Nada se envía a ningún servidor.</p>
+    <p class="footer-links">
+      <button type="button" class="link-btn" onclick="document.getElementById('privacyDialog').showModal()">Aviso de privacidad</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="link-btn" onclick="document.getElementById('termsDialog').showModal()">Términos y condiciones</button>
+    </p>
+  </footer>
 </div>
+
+<dialog id="privacyDialog" class="legal-dialog" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">Aviso de privacidad</h2>
+  <div class="legal-body">
+    <p><strong>Responsable:</strong> R&amp;R / LFRR Mi Lista, [RAZÓN SOCIAL], con domicilio en [DOMICILIO]. Contacto: [CORREO DE CONTACTO].</p>
+    <p><strong>Dónde viven tus datos:</strong> Mi Lista no tiene servidor ni base de datos propia. Todo lo que escribes (pendientes, compras, notas) se guarda únicamente en la memoria local (<code>localStorage</code>) de tu navegador, en tu propio dispositivo. El responsable arriba mencionado nunca recibe, transmite ni almacena esa información en ningún sistema propio.</p>
+    <p><strong>Finalidad:</strong> permitirte crear y organizar tu propia lista de pendientes, compras y notas mientras usas la aplicación en este dispositivo.</p>
+    <p><strong>Terceros:</strong> la app carga tipografías desde Google Fonts (fonts.googleapis.com / fonts.gstatic.com). Al cargar la página, tu navegador hace una solicitud a esos servidores, que pueden recibir tu dirección IP conforme a la política de privacidad de Google. No se comparte ningún otro dato con terceros.</p>
+    <p><strong>Derechos ARCO:</strong> como tus datos nunca salen de tu navegador, el responsable no puede acceder, rectificar ni eliminar información que no tiene. Tú controlas tus datos directamente: usa "Exportar respaldo" para descargar una copia, o "Borrar todo" (o borrar los datos del sitio desde tu navegador) para eliminarlos por completo. Para dudas sobre este aviso, escribe a [CORREO DE CONTACTO].</p>
+    <p><strong>Cambios:</strong> este aviso puede actualizarse; la versión vigente siempre estará disponible en esta pantalla.</p>
+  </div>
+  <button type="button" class="link-btn dialog-close" onclick="document.getElementById('privacyDialog').close()">Cerrar</button>
+</dialog>
+
+<dialog id="termsDialog" class="legal-dialog" aria-labelledby="termsTitle">
+  <h2 id="termsTitle">Términos y condiciones</h2>
+  <div class="legal-body">
+    <p>Mi Lista es una herramienta personal y gratuita para anotar pendientes, compras y notas. Se ofrece "tal cual", sin garantías de disponibilidad continua ni de que los datos guardados en tu navegador se conserven indefinidamente (por ejemplo, se pueden perder si borras los datos del sitio, cambias de navegador o de dispositivo).</p>
+    <p>Eres responsable del contenido que escribes en la app. Usa "Exportar respaldo" con regularidad si quieres conservar una copia de tu información.</p>
+    <p>El responsable del proyecto (R&amp;R / LFRR Mi Lista, [RAZÓN SOCIAL], [CORREO DE CONTACTO]) puede actualizar estos términos o la aplicación en cualquier momento. El uso continuo de la app implica la aceptación de la versión vigente de estos términos.</p>
+  </div>
+  <button type="button" class="link-btn dialog-close" onclick="document.getElementById('termsDialog').close()">Cerrar</button>
+</dialog>
 
 <script>
 const ICONS = {
@@ -436,6 +517,10 @@ function render() {
 
 document.getElementById("itemInput").addEventListener("keydown", e => {
   if (e.key === "Enter") addItem();
+});
+
+document.querySelectorAll(".legal-dialog").forEach(dlg => {
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 });
 
 loadItems();

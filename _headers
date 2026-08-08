@@ -1,0 +1,11 @@
+# Encabezados de seguridad para hosts que los soportan (Netlify, Cloudflare Pages).
+# GitHub Pages NO lee este archivo y no permite encabezados personalizados; por eso
+# index.html también trae un <meta http-equiv="Content-Security-Policy"> equivalente
+# (salvo frame-ancestors/sandbox, que solo funcionan como encabezado HTTP real).
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), camera=(), microphone=()
