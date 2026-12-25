@@ -219,7 +219,7 @@
   }
   .empty svg { display: block; margin: 0 auto var(--space-3); color: var(--color-border); }
 
-  .data-actions { display: flex; gap: var(--space-2); margin-top: var(--space-6); justify-content: center; }
+  .data-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); justify-content: center; }
   .data-actions button {
     font-size: 0.8rem; font-weight: 700;
     min-height: 44px; padding: 0 var(--space-4);
@@ -231,6 +231,19 @@
   }
   .data-actions button:active { transform: scale(0.97); }
   .data-actions button.danger { color: var(--color-destructive); border-color: #FECACA; }
+
+  /* ===== Cargar respaldo ===== */
+  .aviso { margin-top: var(--space-4); text-align: center; font-size: 0.9rem; font-weight: 700; color: var(--color-primary); overflow-wrap: anywhere; }
+  .aviso:empty { display: none; }
+  .aviso.error { color: #B91C1C; }
+  .aviso button, .opciones button {
+    font-weight: 700; font-size: 0.9rem; min-height: 44px; padding: 0 var(--space-4);
+    border-radius: 12px; border: 2px solid var(--color-border); background: #fff; color: var(--color-primary);
+  }
+  .aviso button { margin: var(--space-2) var(--space-1) 0; }
+  .opciones { display: flex; flex-direction: column; gap: var(--space-2); }
+  .opciones button.principal { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .opciones button.danger { color: #B91C1C; border-color: #FECACA; }
 
   /* ===== Pie: aviso de privacidad / términos ===== */
   .app-footer {
@@ -314,11 +327,19 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Exportar respaldo
     </button>
+    <button type="button" onclick="document.getElementById('archivoRespaldo').click()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Cargar respaldo
+    </button>
+    <input type="file" id="archivoRespaldo" accept=".json,application/json" hidden />
     <button class="danger" onclick="clearAll()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
       Borrar todo
     </button>
   </div>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+  <div id="deshacer" class="aviso"></div>
 
   <footer class="app-footer">
     <p>Todos tus datos se guardan solo en este navegador. Nada se envía a ningún servidor.</p>
@@ -329,6 +350,16 @@
     </p>
   </footer>
 </div>
+
+<dialog id="cargarDialog" class="legal-dialog" aria-labelledby="cargarTitulo" aria-describedby="cargarResumen">
+  <h2 id="cargarTitulo">Cargar respaldo</h2>
+  <div class="legal-body"><p id="cargarResumen"></p></div>
+  <div class="opciones">
+    <button type="button" class="principal" id="btnAgregar" autofocus>Agregar a lo que ya tengo (recomendado)</button>
+    <button type="button" class="danger" id="btnReemplazar">Reemplazar todo</button>
+    <button type="button" id="btnCancelar">Cancelar</button>
+  </div>
+</dialog>
 
 <dialog id="privacyDialog" class="legal-dialog" aria-labelledby="privacyTitle">
   <h2 id="privacyTitle">Aviso de privacidad</h2>
@@ -382,7 +413,8 @@ let currentFilter = "todas";
 function loadItems() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    items = raw ? JSON.parse(raw) : [];
+    const leido = raw ? JSON.parse(raw) : [];
+    items = Array.isArray(leido) ? leido.filter(i => i && typeof i.text === "string") : [];
   } catch (e) { items = []; }
 }
 function saveItems() {
@@ -421,9 +453,182 @@ function exportData() {
   const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = "mi-lista-respaldo.json"; a.click();
+  a.href = url; a.download = "mi-lista-respaldo-" + new Date().toLocaleDateString("en-CA") + ".json"; a.click();
   URL.revokeObjectURL(url);
 }
+// ===== Cargar respaldo =====
+const ANTES_KEY = "mi-lista-antes-de-reemplazar";
+const MAX_ARCHIVO = 2 * 1024 * 1024;
+const MAX_ENTRADAS = 5000;
+const MAX_TEXTO = 5000;
+let porCargar = [];
+
+const tiene = (obj, clave) => Object.prototype.hasOwnProperty.call(obj, clave);
+const plural = (n, uno, varios) => n + " " + (n === 1 ? uno : varios);
+
+function huella(texto) {
+  let h = 0;
+  for (let i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+// Une por identificador. Mismo id con otro texto es otra anotación: entra con un id derivado,
+// siempre el mismo, para que cargar dos veces el archivo no la duplique.
+function unir(actuales, nuevos) {
+  const porId = new Map(actuales.map(i => [i.id, i]));
+  const agregados = [];
+  for (const n of nuevos) {
+    let id = n.id;
+    if (porId.has(id) && porId.get(id).text !== n.text) id = id + "-" + huella(n.text);
+    if (porId.has(id)) continue;
+    const item = { ...n, id };
+    porId.set(id, item);
+    agregados.push(item);
+  }
+  return agregados;
+}
+
+// Solo pasa lo que la app sabe mostrar; lo demás se cuenta como omitido.
+function leerRespaldo(contenido) {
+  let datos;
+  try { datos = JSON.parse(contenido.replace(/^\uFEFF/, "")); }
+  catch (e) { throw new Error("El archivo está dañado o no es un respaldo de Mi Lista."); }
+  if (!Array.isArray(datos)) throw new Error("Ese archivo no es un respaldo de Mi Lista.");
+  if (datos.length > MAX_ENTRADAS) throw new Error("El archivo trae demasiadas anotaciones (más de " + MAX_ENTRADAS + ").");
+  const buenos = [];
+  for (const d of datos) {
+    if (!d || typeof d !== "object" || typeof d.text !== "string") continue;
+    const text = d.text.trim();
+    const id = typeof d.id === "string" || typeof d.id === "number" ? String(d.id) : "";
+    if (!text || text.length > MAX_TEXTO || !id || id.length > 100) continue;
+    buenos.push({
+      id,
+      text,
+      category: tiene(CATEGORIES, d.category) ? d.category : autoCategorize(text),
+      priority: tiene(PRIORITIES, d.priority) ? d.priority : "media",
+      done: d.done === true,
+    });
+  }
+  if (!buenos.length) throw new Error(datos.length ? "El archivo no trae anotaciones que se puedan leer." : "El respaldo está vacío: no hay nada que cargar.");
+  return { lista: unir([], buenos), omitidos: datos.length - buenos.length };
+}
+
+const fechaLarga = ms => new Date(ms).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+
+function resumen(lista, omitidos, guardado) {
+  const pendientes = lista.filter(i => !i.done).length;
+  const porCategoria = Object.keys(CATEGORIES)
+    .map(k => [CATEGORIES[k].label, lista.filter(i => i.category === k).length])
+    .filter(([, n]) => n > 0)
+    .map(([nombre, n]) => nombre + " " + n)
+    .join(", ");
+  // El id de cada anotación es el momento en que se escribió.
+  const momentos = lista.map(i => Number(i.id)).filter(n => n > 1e12 && n < 4e12);
+  let t = "El archivo trae " + plural(lista.length, "anotación", "anotaciones") + " (" +
+    plural(pendientes, "pendiente", "pendientes") + " y " + plural(lista.length - pendientes, "hecha", "hechas") +
+    "): " + porCategoria + ".";
+  if (guardado) t += " Se guardó el " + fechaLarga(guardado) + ".";
+  if (momentos.length) t += " Lo último se anotó el " + fechaLarga(Math.max(...momentos)) + ".";
+  if (omitidos) t += " " + plural(omitidos, "renglón no se pudo leer y se omitirá", "renglones no se pudieron leer y se omitirán") + ".";
+  loadItems();
+  const nuevos = unir(items, lista).length;
+  return t + " Ahora tienes " + plural(items.length, "anotación", "anotaciones") + "; al agregar se sumarían " + nuevos + ".";
+}
+
+function avisar(texto, error) {
+  const el = document.getElementById("aviso");
+  el.textContent = texto;
+  el.classList.toggle("error", !!error);
+}
+
+function escribir(clave, lista) {
+  try { localStorage.setItem(clave, JSON.stringify(lista)); return true; }
+  catch (e) { return false; }
+}
+
+function terminarCarga(mensaje) {
+  porCargar = [];
+  document.getElementById("cargarDialog").close();
+  setFilter("todas");
+  avisar(mensaje);
+  pintarDeshacer();
+}
+
+function sinEspacio() {
+  document.getElementById("cargarDialog").close();
+  avisar("No hay espacio en este navegador para cargar el archivo. No cambió nada.", true);
+}
+
+function agregarRespaldo() {
+  loadItems(); // lo anotado en otra pestaña mientras se decidía
+  const nuevos = unir(items, porCargar);
+  const lista = nuevos.concat(items);
+  if (!escribir(STORAGE_KEY, lista)) return sinEspacio();
+  items = lista;
+  terminarCarga(nuevos.length ? "Listo: se agregaron " + plural(nuevos.length, "anotación", "anotaciones") + "." : "Ya tenías todo lo del archivo: no se agregó nada.");
+}
+
+function reemplazarConRespaldo() {
+  loadItems();
+  // Primero se guarda lo actual; sin esa copia no se reemplaza.
+  if (!escribir(ANTES_KEY, { antes: items, cargados: porCargar.map(i => i.id) })) return sinEspacio();
+  if (!escribir(STORAGE_KEY, porCargar)) return sinEspacio();
+  items = porCargar;
+  terminarCarga("Listo: tu lista se reemplazó con la del archivo.");
+}
+
+function leerAntes() {
+  try {
+    const c = JSON.parse(localStorage.getItem(ANTES_KEY));
+    return c && Array.isArray(c.antes) && Array.isArray(c.cargados) ? c : null;
+  } catch (e) { return null; }
+}
+
+function pintarDeshacer() {
+  const caja = document.getElementById("deshacer");
+  caja.textContent = "";
+  const copia = leerAntes();
+  if (!copia || !copia.antes.length) return;
+  caja.append("Guardé lo que tenías antes de reemplazar (" + plural(copia.antes.length, "anotación", "anotaciones") + "). ");
+  const boton = (texto, accion) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = texto; b.onclick = accion;
+    caja.appendChild(b);
+  };
+  boton("Deshacer el reemplazo", () => {
+    loadItems();
+    // Lo anotado después de reemplazar (aquí o en otra pestaña) se conserva.
+    const cargados = new Set(copia.cargados);
+    const despues = items.filter(i => !cargados.has(i.id));
+    const lista = unir(despues, copia.antes).concat(despues);
+    if (!escribir(STORAGE_KEY, lista)) return avisar("No se pudo deshacer: no hay espacio.", true);
+    items = lista;
+    localStorage.removeItem(ANTES_KEY);
+    pintarDeshacer(); render();
+    avisar("Listo: volvió lo que tenías.");
+  });
+  boton("Ya no hace falta", () => {
+    localStorage.removeItem(ANTES_KEY);
+    pintarDeshacer();
+  });
+}
+
+async function elegirArchivo(input) {
+  const archivo = input.files[0];
+  input.value = ""; // para poder elegir el mismo archivo otra vez
+  if (!archivo) return;
+  avisar("");
+  try {
+    if (archivo.size > MAX_ARCHIVO) throw new Error("El archivo es demasiado grande para ser un respaldo de Mi Lista.");
+    const { lista, omitidos } = leerRespaldo(await archivo.text());
+    porCargar = lista;
+    document.getElementById("cargarResumen").textContent = resumen(lista, omitidos, archivo.lastModified);
+    document.getElementById("cargarDialog").showModal();
+  } catch (e) {
+    avisar((e.message || "No se pudo leer el archivo.") + " No cambió nada.", true);
+  }
+}
+
 function clearAll() {
   if (confirm("¿Seguro que quieres borrar todos los pendientes? Esta acción no se puede deshacer.")) {
     items = []; saveItems(); render();
@@ -527,9 +732,16 @@ document.querySelectorAll(".legal-dialog").forEach(dlg => {
 // Con la lista abierta en dos pestañas, la que guardaba después borraba lo anotado en la otra.
 window.addEventListener("storage", e => {
   if (e.key === STORAGE_KEY) { loadItems(); render(); }
+  if (e.key === ANTES_KEY) pintarDeshacer();
 });
 
+document.getElementById("archivoRespaldo").addEventListener("change", e => elegirArchivo(e.target));
+document.getElementById("btnAgregar").addEventListener("click", agregarRespaldo);
+document.getElementById("btnReemplazar").addEventListener("click", reemplazarConRespaldo);
+document.getElementById("btnCancelar").addEventListener("click", () => document.getElementById("cargarDialog").close());
+
 loadItems();
+pintarDeshacer();
 renderPriorityChips();
 renderFilterChips();
 render();

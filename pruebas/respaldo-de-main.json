@@ -1,0 +1,30 @@
+[
+  {
+    "id": "1798197082274",
+    "text": "ordenar la sala <b>hoy</b>",
+    "category": "compras",
+    "priority": "media",
+    "done": false
+  },
+  {
+    "id": "1798197082196",
+    "text": "cita con el dentista",
+    "category": "salud",
+    "priority": "baja",
+    "done": false
+  },
+  {
+    "id": "1798197082125",
+    "text": "llamar al cliente",
+    "category": "trabajo",
+    "priority": "media",
+    "done": false
+  },
+  {
+    "id": "1798197082051",
+    "text": "comprar leche",
+    "category": "compras",
+    "priority": "alta",
+    "done": true
+  }
+]

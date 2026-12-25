@@ -10,6 +10,8 @@ dependencias instalables: se abre directamente en el navegador.
   Salud u Otros** según palabras clave.
 - Prioridad Alta / Media / Baja por pendiente, con filtro por prioridad.
 - Marcar como hecho, eliminar, exportar respaldo en JSON y borrar todo.
+- Cargar un respaldo: agregarlo a lo que ya hay (sin duplicar) o reemplazar todo, con opción de deshacer.
+  Cada dirección web guarda sus datos aparte: antes de cambiar de dirección, exporta en la anterior y carga en la nueva.
 - Todo el estado vive en `localStorage` del navegador — no hay cuentas ni servidor.
 
 ## Cómo correrlo en local
@@ -38,6 +40,12 @@ tiene servidor ni base de datos propia.
 Antes de publicar en producción, completa los placeholders `[RAZÓN SOCIAL]`,
 `[DOMICILIO]`, `[CORREO DE CONTACTO]` y `[FECHA]` en ambos documentos y en los diálogos
 dentro de `index.html` (busca esos mismos placeholders en el archivo).
+
+## Pruebas
+
+```bash
+NODE_PATH=$(npm root -g) node pruebas/respaldo.js   # necesita Playwright con Chromium
+```
 
 ## 🚀 Producción
 
@@ -88,8 +96,6 @@ Cualquier hosting de archivos estáticos sirve, por ejemplo:
   `fonts.gstatic.com`); esto se declara en el aviso de privacidad. Si se quiere una app
   100 % sin dependencias externas, se podrían auto-hospedar las fuentes o usar la pila de
   fuentes del sistema.
-- No hay pruebas automatizadas (no hay lógica de servidor ni framework que las requiera);
-  la verificación es manual en navegador.
 - No hay Service Worker/manifest de PWA instalable; los meta tags `apple-mobile-web-app-*`
   ya presentes permiten "Agregar a pantalla de inicio" en iOS, pero no hay soporte offline
   explícito más allá del caché normal del navegador.
