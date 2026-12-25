@@ -393,7 +393,8 @@ function autoCategorize(text) {
   const lower = text.toLowerCase();
   for (const key in CATEGORIES) {
     if (key === "otros") continue;
-    if (CATEGORIES[key].keywords.some(kw => lower.includes(kw))) return key;
+    // Palabra completa (o su plural): como pedazo, «sal» mandaba «sala» a Compras y «pan», «pantalón».
+    if (CATEGORIES[key].keywords.some(kw => new RegExp("(^|[^a-záéíóúüñ])" + kw + "(s|es)?(?![a-záéíóúüñ])").test(lower))) return key;
   }
   return "otros";
 }
@@ -521,6 +522,11 @@ document.getElementById("itemInput").addEventListener("keydown", e => {
 
 document.querySelectorAll(".legal-dialog").forEach(dlg => {
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+});
+
+// Con la lista abierta en dos pestañas, la que guardaba después borraba lo anotado en la otra.
+window.addEventListener("storage", e => {
+  if (e.key === STORAGE_KEY) { loadItems(); render(); }
 });
 
 loadItems();
